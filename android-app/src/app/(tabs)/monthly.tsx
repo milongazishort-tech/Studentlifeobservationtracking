@@ -217,12 +217,12 @@ export default function MonthlyReportScreen() {
               {/* Primary Metrics Row */}
               <View style={styles.heroMetrics}>
                 <View style={styles.heroMetricItem}>
-                  <Text style={styles.heroMetricVal}>{reportData.lifeScore.toFixed(1)}%</Text>
+                  <Text style={styles.heroMetricVal}>{(reportData.lifeScore ?? 0).toFixed(1)}%</Text>
                   <Text style={styles.heroMetricLbl}>30-DAY LIFE SCORE</Text>
                 </View>
                 <View style={styles.heroDivider} />
                 <View style={styles.heroMetricItem}>
-                  <Text style={styles.heroMetricVal}>{reportData.habitConsistency.toFixed(1)}%</Text>
+                  <Text style={styles.heroMetricVal}>{(reportData.habitConsistency ?? 0).toFixed(1)}%</Text>
                   <Text style={styles.heroMetricLbl}>HABIT CONSISTENCY</Text>
                 </View>
               </View>

@@ -104,6 +104,18 @@ export default function WeeklyAnalyticsScreen() {
 
   const currentMeta = WEEKS_META[selectedWeek - 1];
 
+  const formatExtremeDate = (dateValue?: string | null) => {
+    if (!dateValue) return null;
+    const parsed = new Date(dateValue);
+    return Number.isNaN(parsed.getTime()) ? null : format(parsed, 'EEE, MMM d');
+  };
+
+  const weeklyAvg = typeof reportData?.weeklyAverageScore === 'number' ? reportData.weeklyAverageScore : 0;
+  const extremeCards = [
+    { key: 'best', label: '🌟 BEST DAY', cardStyle: styles.bestCard, entry: reportData?.bestDay },
+    { key: 'lowest', label: '⚠️ LOWEST DAY', cardStyle: styles.lowestCard, entry: reportData?.lowestDay },
+  ];
+
   const getScoreColor = (score: number) => {
     if (score >= 80) return { text: '#15803D', bg: '#DCFCE7' };
     if (score >= 50) return { text: '#B45309', bg: '#FEF3C7' };
@@ -199,19 +211,19 @@ export default function WeeklyAnalyticsScreen() {
               <View style={styles.metricCard}>
                 <Text style={styles.metricLabel}>WEEKLY AVERAGE</Text>
                 <Text style={styles.metricValue}>
-                  {reportData.weeklyAverageScore.toFixed(1)}%
+                  {weeklyAvg.toFixed(1)}%
                 </Text>
                 <View
                   style={[
                     styles.metricBadge,
-                    { backgroundColor: getScoreColor(reportData.weeklyAverageScore).bg },
+                    { backgroundColor: getScoreColor(weeklyAvg).bg },
                   ]}>
                   <Text
                     style={[
                       styles.metricBadgeText,
-                      { color: getScoreColor(reportData.weeklyAverageScore).text },
+                      { color: getScoreColor(weeklyAvg).text },
                     ]}>
-                    {reportData.weeklyAverageScore >= 80 ? 'High Achiever' : reportData.weeklyAverageScore >= 60 ? 'Disciplined' : 'Needs Balance'}
+                    {weeklyAvg >= 80 ? 'High Achiever' : weeklyAvg >= 60 ? 'Disciplined' : 'Needs Balance'}
                   </Text>
                 </View>
               </View>
@@ -220,7 +232,7 @@ export default function WeeklyAnalyticsScreen() {
               <View style={styles.metricCard}>
                 <Text style={styles.metricLabel}>TRACKING CONSISTENCY</Text>
                 <Text style={styles.metricValue}>
-                  {reportData.daysTracked} / {reportData.daysInWeek}
+                  {reportData.daysTracked ?? 0} / {reportData.daysInWeek ?? currentMeta?.endDay ?? 7}
                 </Text>
                 <Text style={styles.metricSub}>Days Logged</Text>
               </View>
@@ -228,30 +240,22 @@ export default function WeeklyAnalyticsScreen() {
 
             {/* Best & Lowest Day Row */}
             <View style={styles.extremesRow}>
-              {reportData.bestDay && (
-                <View style={[styles.extremeCard, styles.bestCard]}>
-                  <Text style={styles.extremeLabel}>🌟 BEST DAY</Text>
-                  <Text style={styles.extremeScore}>{reportData.bestDay.score.toFixed(0)}%</Text>
-                  <Text style={styles.extremeDate}>
-                    {format(new Date(reportData.bestDay.date), 'EEE, MMM d')}
-                  </Text>
-                </View>
-              )}
-
-              {reportData.lowestDay && (
-                <View style={[styles.extremeCard, styles.lowestCard]}>
-                  <Text style={styles.extremeLabel}>⚠️ LOWEST DAY</Text>
-                  <Text style={styles.extremeScore}>{reportData.lowestDay.score.toFixed(0)}%</Text>
-                  <Text style={styles.extremeDate}>
-                    {format(new Date(reportData.lowestDay.date), 'EEE, MMM d')}
-                  </Text>
-                </View>
-              )}
+              {extremeCards.map(({ key, label, cardStyle, entry }) => {
+                if (!entry || typeof entry.score !== 'number') return null;
+                const formattedDate = formatExtremeDate(entry.date);
+                return (
+                  <View key={key} style={[styles.extremeCard, cardStyle]}>
+                    <Text style={styles.extremeLabel}>{label}</Text>
+                    <Text style={styles.extremeScore}>{entry.score.toFixed(0)}%</Text>
+                    {formattedDate && <Text style={styles.extremeDate}>{formattedDate}</Text>}
+                  </View>
+                );
+              })}
             </View>
 
             {/* Week-over-Week Delta Badge */}
             <View style={styles.deltaCard}>
-              {reportData.deltaFromPreviousWeek !== null ? (
+              {typeof reportData.deltaFromPreviousWeek === 'number' ? (
                 <>
                   <View style={styles.deltaIconBox}>
                     {reportData.deltaFromPreviousWeek >= 0 ? (
