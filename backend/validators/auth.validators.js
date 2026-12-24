@@ -110,7 +110,22 @@ const updateProfileValidation = [
     .matches(TIME_REGEX).withMessage('Reminder time must follow HH:mm format (00:00 - 23:59).'),
   body('reminderEnabled')
     .optional()
-    .isBoolean().withMessage('reminderEnabled must be a boolean value.')
+    .isBoolean().withMessage('reminderEnabled must be a boolean value.'),
+  body('profilePicture')
+    .optional({ nullable: true })
+    .custom((value) => {
+      if (value === null || value === '') return true;
+      if (typeof value !== 'string') {
+        throw new Error('profilePicture must be a valid image string or null.');
+      }
+      if (value.length > 3 * 1024 * 1024) {
+        throw new Error('Profile picture size must be under 2MB.');
+      }
+      if (!/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(value) && !/^https?:\/\//i.test(value)) {
+        throw new Error('Profile picture must be a valid image data URL or HTTP(S) URL.');
+      }
+      return true;
+    })
 ];
 
 module.exports = {

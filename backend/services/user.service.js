@@ -11,6 +11,24 @@ const {
 const { NotFoundError } = require('../utils/errors');
 
 /**
+ * Format sanitized student profile object
+ */
+const sanitizeUser = (user) => ({
+  id: user._id.toString(),
+  name: user.name,
+  email: user.email,
+  university: user.university,
+  department: user.department,
+  profilePicture: user.profilePicture || null,
+  targetWakeUpTime: user.targetWakeUpTime,
+  targetSleepTime: user.targetSleepTime,
+  reminderTime: user.reminderTime,
+  reminderEnabled: user.reminderEnabled,
+  emailVerified: user.emailVerified,
+  createdAt: user.createdAt
+});
+
+/**
  * Retrieve sanitized student profile
  */
 const getProfile = async (userId) => {
@@ -21,19 +39,7 @@ const getProfile = async (userId) => {
 
   return {
     success: true,
-    data: {
-      id: user._id.toString(),
-      name: user.name,
-      email: user.email,
-      university: user.university,
-      department: user.department,
-      targetWakeUpTime: user.targetWakeUpTime,
-      targetSleepTime: user.targetSleepTime,
-      reminderTime: user.reminderTime,
-      reminderEnabled: user.reminderEnabled,
-      emailVerified: user.emailVerified,
-      createdAt: user.createdAt
-    }
+    data: sanitizeUser(user)
   };
 };
 
@@ -50,6 +56,7 @@ const updateProfile = async (userId, updates) => {
     'name',
     'university',
     'department',
+    'profilePicture',
     'targetWakeUpTime',
     'targetSleepTime',
     'reminderTime',
@@ -58,7 +65,7 @@ const updateProfile = async (userId, updates) => {
 
   for (const field of allowedFields) {
     if (updates[field] !== undefined) {
-      user[field] = updates[field];
+      user[field] = field === 'profilePicture' && updates[field] === '' ? null : updates[field];
     }
   }
 
@@ -66,13 +73,8 @@ const updateProfile = async (userId, updates) => {
 
   return {
     success: true,
-    data: {
-      targetWakeUpTime: user.targetWakeUpTime,
-      targetSleepTime: user.targetSleepTime,
-      reminderTime: user.reminderTime,
-      reminderEnabled: user.reminderEnabled
-    },
-    message: 'Profile targets updated successfully.'
+    data: sanitizeUser(user),
+    message: 'Profile updated successfully.'
   };
 };
 

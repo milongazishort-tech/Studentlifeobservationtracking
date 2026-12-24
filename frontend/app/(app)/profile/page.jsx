@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
@@ -15,8 +15,33 @@ import {
   ShieldAlert,
   Save,
   CheckCircle2,
+  Camera,
+  Trash2,
 } from 'lucide-react';
 import api from '@/lib/axios';
+
+const resizeImageToDataUrl = (file, maxSize = 400) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => reject(new Error('Failed to load selected image.'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('Failed to read selected file.'));
+    reader.readAsDataURL(file);
+  });
 
 export default function ProfilePage() {
   const { user, updateProfile, logout } = useAuth();
@@ -32,8 +57,10 @@ export default function ProfilePage() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (user) {
@@ -81,6 +108,47 @@ export default function ProfilePage() {
     }
   };
 
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file (JPG, PNG, WebP).');
+      return;
+    }
+
+    setError('');
+    setSuccess('');
+    setIsUploadingPhoto(true);
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
+      const result = await updateProfile({ profilePicture: dataUrl });
+      if (result.success) {
+        setSuccess('Profile picture updated successfully.');
+      } else {
+        setError(result.error);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to process profile picture.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setError('');
+    setSuccess('');
+    setIsUploadingPhoto(true);
+    const result = await updateProfile({ profilePicture: null });
+    setIsUploadingPhoto(false);
+    if (result.success) {
+      setSuccess('Profile picture removed.');
+    } else {
+      setError(result.error);
+    }
+  };
+
   const handleDeleteAccount = async () => {
     const confirmed = window.confirm(
       'Are you sure you want to permanently delete your account and all associated cycles, checklists, and scores? This action CANNOT be undone.'
@@ -108,6 +176,58 @@ export default function ProfilePage() {
 
       {error && <Alert type="error" title="Error" message={error} />}
       {success && <Alert type="success" title="Success" message={success} />}
+
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-center gap-6">
+        <div className="relative">
+          {user?.profilePicture ? (
+            <img
+              src={user.profilePicture}
+              alt={user?.name || 'Profile picture'}
+              className="w-24 h-24 rounded-2xl object-cover border-2 border-indigo-100 shadow-sm"
+            />
+          ) : (
+            <div className="w-24 h-24 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-3xl flex items-center justify-center uppercase border-2 border-indigo-50">
+              {user?.name ? user.name.charAt(0) : 'S'}
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 text-center sm:text-left space-y-2">
+          <h3 className="text-base font-bold text-slate-900">Profile Picture</h3>
+          <p className="text-xs text-slate-500">
+            Upload a JPG, PNG, or WebP photo. It is automatically resized and saved to your profile.
+          </p>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={isUploadingPhoto}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            >
+              <Camera className="w-4 h-4" />
+              {isUploadingPhoto ? 'Uploading...' : user?.profilePicture ? 'Change Photo' : 'Upload Photo'}
+            </button>
+            {user?.profilePicture && (
+              <button
+                type="button"
+                disabled={isUploadingPhoto}
+                onClick={handleRemovePhoto}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 disabled:opacity-50 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6 shadow-sm">
         <div className="space-y-4">

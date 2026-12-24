@@ -28,7 +28,7 @@ const PORT = process.env.PORT || 5000;
 // Security & Parsing Middlewares
 app.use(helmet());
 app.use(cors()); // Allow all origins for web frontend and mobile Expo Go
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 // Apply general API rate limiting to all /api/ endpoints
 app.use('/api/', apiLimiter);

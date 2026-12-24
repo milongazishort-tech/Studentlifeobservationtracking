@@ -84,9 +84,17 @@ export default function Navbar() {
           {/* User badge & Logout */}
           <div className="hidden md:flex items-center gap-3">
             <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center uppercase">
-                {user?.name ? user.name.charAt(0) : 'S'}
-              </div>
+              {user?.profilePicture ? (
+                <img
+                  src={user.profilePicture}
+                  alt={user?.name || 'Profile'}
+                  className="w-7 h-7 rounded-lg object-cover"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center uppercase">
+                  {user?.name ? user.name.charAt(0) : 'S'}
+                </div>
+              )}
               <div className="flex flex-col text-left">
                 <span className="text-xs font-semibold text-slate-800 leading-tight truncate max-w-[120px]">
                   {user?.name || 'Student'}

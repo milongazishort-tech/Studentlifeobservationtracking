@@ -144,8 +144,12 @@ const login = async (email, password) => {
         email: user.email,
         university: user.university,
         department: user.department,
+        profilePicture: user.profilePicture || null,
         targetWakeUpTime: user.targetWakeUpTime,
-        targetSleepTime: user.targetSleepTime
+        targetSleepTime: user.targetSleepTime,
+        reminderTime: user.reminderTime,
+        reminderEnabled: user.reminderEnabled,
+        emailVerified: user.emailVerified
       }
     }
   };

@@ -10,6 +10,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -165,7 +166,11 @@ export default function ProfileScreen() {
           {/* Profile Header Card */}
           <View style={styles.headerCard}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarInitial}>{userInitial}</Text>
+              {user?.profilePicture ? (
+                <Image source={{ uri: user.profilePicture }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarInitial}>{userInitial}</Text>
+              )}
             </View>
 
             <Text style={styles.userName}>{user?.name || 'Student'}</Text>
@@ -359,6 +364,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
   },
   avatarInitial: {
     fontSize: 32,

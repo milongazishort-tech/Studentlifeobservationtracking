@@ -34,6 +34,10 @@ const userSchema = new Schema(
       trim: true,
       maxlength: [100, 'Department cannot exceed 100 characters.']
     },
+    profilePicture: {
+      type: String,
+      default: null
+    },
     targetWakeUpTime: {
       type: String,
       default: '06:30',
