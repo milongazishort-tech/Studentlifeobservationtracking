@@ -1,4 +1,5 @@
 import React from 'react';
+import { Bell, BellOff, Clock } from 'lucide-react';
 
 export default function ChecklistItemCard({
   itemNumber,
@@ -9,6 +10,8 @@ export default function ChecklistItemCard({
   description,
   children,
   isOffDayDisabled = false,
+  schedule,
+  onScheduleChange,
 }) {
   const categoryColors = {
     Academic: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -38,7 +41,45 @@ export default function ChecklistItemCard({
           </h4>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {schedule && onScheduleChange && (
+            <div
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-full border text-[11px] font-semibold transition-colors ${
+                schedule.enabled
+                  ? 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  onScheduleChange({ ...schedule, enabled: !schedule.enabled })
+                }
+                title={schedule.enabled ? 'Alarm ON (click to mute)' : 'Alarm OFF (click to enable)'}
+                className="flex items-center gap-1 hover:opacity-80"
+              >
+                {schedule.enabled ? (
+                  <Bell className="w-3.5 h-3.5 text-amber-600" />
+                ) : (
+                  <BellOff className="w-3.5 h-3.5 text-slate-400" />
+                )}
+                <span>{schedule.enabled ? 'Alarm ON' : 'Alarm'}</span>
+              </button>
+              <Clock className="w-3 h-3 opacity-60" />
+              <input
+                type="time"
+                value={schedule.time || '08:00'}
+                onChange={(e) =>
+                  onScheduleChange({
+                    time: e.target.value,
+                    enabled: true,
+                  })
+                }
+                aria-label={`Reminder time for ${title}`}
+                className="bg-transparent text-[11px] font-bold focus:outline-none cursor-pointer w-[68px]"
+              />
+            </div>
+          )}
           {category && (
             <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badgeColor}`}>
               {category}

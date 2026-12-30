@@ -1,10 +1,18 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import api from '@/lib/axios';
+import { useAuth } from '@/context/AuthContext';
 import { calculateLiveScores } from '@/lib/scoringCalculator';
+import {
+  buildDefaultSchedules,
+  getStoredRingtone,
+  saveRingtoneFile,
+  clearStoredRingtone,
+  playRingtone,
+} from '@/lib/ringtoneStorage';
 import ChecklistItemCard from '@/components/checklist/ChecklistItemCard';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
@@ -18,10 +26,16 @@ import {
   Flame,
   Minus,
   Plus,
+  Music,
+  Volume2,
+  VolumeX,
+  Bell,
+  Trash2,
 } from 'lucide-react';
 
 export default function ChecklistPage() {
   const router = useRouter();
+  const { user, updateProfile } = useAuth();
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -29,6 +43,99 @@ export default function ChecklistPage() {
   const [dayNumber, setDayNumber] = useState(1);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const [taskSchedules, setTaskSchedules] = useState(() => buildDefaultSchedules());
+  const [ringtoneName, setRingtoneName] = useState('');
+  const [isTestingRingtone, setIsTestingRingtone] = useState(false);
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const audioInputRef = useRef(null);
+  const testPlayerRef = useRef(null);
+
+  useEffect(() => {
+    if (user?.taskSchedules) {
+      setTaskSchedules(buildDefaultSchedules(user.taskSchedules));
+    }
+  }, [user?.taskSchedules]);
+
+  useEffect(() => {
+    getStoredRingtone().then((res) => {
+      if (res?.name) setRingtoneName(res.name);
+    });
+    return () => {
+      if (testPlayerRef.current) {
+        testPlayerRef.current.stop();
+      }
+    };
+  }, []);
+
+  const handleScheduleChange = async (itemKey, nextSchedule) => {
+    const updated = { ...taskSchedules, [itemKey]: nextSchedule };
+    setTaskSchedules(updated);
+    setSavingSchedule(true);
+    await updateProfile({ taskSchedules: updated });
+    setSavingSchedule(false);
+  };
+
+  const handleRingtoneSelect = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('audio/')) {
+      setError('Please select a valid audio file (MP3, WAV, M4A, OGG).');
+      return;
+    }
+    try {
+      const saved = await saveRingtoneFile(file);
+      setRingtoneName(saved.name);
+      setSuccess(`Ringtone set to "${saved.name}".`);
+    } catch (err) {
+      setError(err.message || 'Could not save ringtone file.');
+    }
+  };
+
+  const handleToggleTestRingtone = async () => {
+    if (isTestingRingtone && testPlayerRef.current) {
+      testPlayerRef.current.stop();
+      testPlayerRef.current = null;
+      setIsTestingRingtone(false);
+      return;
+    }
+    const player = await playRingtone({ loop: false });
+    testPlayerRef.current = player;
+    setIsTestingRingtone(true);
+    setTimeout(() => {
+      setIsTestingRingtone(false);
+    }, 6000);
+  };
+
+  const handleResetRingtone = async () => {
+    if (testPlayerRef.current) {
+      testPlayerRef.current.stop();
+      testPlayerRef.current = null;
+      setIsTestingRingtone(false);
+    }
+    await clearStoredRingtone();
+    setRingtoneName('');
+    setSuccess('Ringtone reset to Default Gentle Chime.');
+  };
+
+  const handleEnableBrowserAlerts = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setError('Browser notifications are not supported on this device.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      setSuccess('Browser notifications enabled for daily task reminders!');
+    } else {
+      setError('Notification permission was not granted.');
+    }
+  };
+
+  const activeTimersCount = useMemo(
+    () => Object.values(taskSchedules).filter((s) => s?.enabled).length,
+    [taskSchedules]
+  );
 
   const [formData, setFormData] = useState({
     item1_earlyMorning: false,
@@ -172,6 +279,87 @@ export default function ChecklistPage() {
       {error && <Alert type="error" title="Submission Error" message={error} />}
       {success && <Alert type="success" title="Success" message={success} />}
 
+      {/* Daily Task Reminders & Music Ringtone Bar */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
+              <Music className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                Task Reminders & Custom Ringtone
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                  {activeTimersCount} / 12 active
+                </span>
+                {savingSchedule && (
+                  <span className="text-[10px] font-medium text-indigo-600">Saving...</span>
+                )}
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Set a manual time on any task card below. Ringtone:{' '}
+                <span className="font-semibold text-slate-700">
+                  {ringtoneName || 'Default Gentle Chime'}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={audioInputRef}
+              type="file"
+              accept="audio/*"
+              onChange={handleRingtoneSelect}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => audioInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors"
+            >
+              <Music className="w-3.5 h-3.5" />
+              Pick from Music Player
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleTestRingtone}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-colors"
+            >
+              {isTestingRingtone ? (
+                <>
+                  <VolumeX className="w-3.5 h-3.5 text-rose-600" />
+                  Stop
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3.5 h-3.5 text-indigo-600" />
+                  Test
+                </>
+              )}
+            </button>
+            {ringtoneName && (
+              <button
+                type="button"
+                onClick={handleResetRingtone}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-500 text-xs font-semibold hover:text-rose-600 hover:border-rose-200 transition-colors"
+                title="Reset to default chime"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleEnableBrowserAlerts}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              Alerts
+            </button>
+          </div>
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Item 1: Early Morning */}
         <ChecklistItemCard
@@ -181,6 +369,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item1}
           maxPoints={8}
           description="Did you wake up on or before your target wake-up time today?"
+          schedule={taskSchedules.item1_earlyMorning}
+          onScheduleChange={(val) => handleScheduleChange('item1_earlyMorning', val)}
         >
           <div className="flex gap-3">
             <button
@@ -216,6 +406,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item2}
           maxPoints={liveScore.isOffDay ? 0 : 10}
           description="Did you attend university today, or was it a scheduled weekend/holiday?"
+          schedule={taskSchedules.item2_universityAttendance}
+          onScheduleChange={(val) => handleScheduleChange('item2_universityAttendance', val)}
         >
           <div className="grid grid-cols-3 gap-2.5">
             {[
@@ -249,6 +441,8 @@ export default function ChecklistPage() {
           maxPoints={liveScore.isOffDay ? 0 : 8}
           description="Number of classes attended out of total classes scheduled today."
           isOffDayDisabled={liveScore.isOffDay}
+          schedule={taskSchedules.item3_classParticipation}
+          onScheduleChange={(val) => handleScheduleChange('item3_classParticipation', val)}
         >
           <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div className="flex-1 w-full flex items-center justify-between">
@@ -339,6 +533,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item4}
           maxPoints={8}
           description="Did you maintain discipline today (e.g., made your bed, room cleanliness, personal hygiene)?"
+          schedule={taskSchedules.item4_personalDiscipline}
+          onScheduleChange={(val) => handleScheduleChange('item4_personalDiscipline', val)}
         >
           <div className="flex gap-3">
             <button
@@ -374,6 +570,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item5}
           maxPoints={6}
           description="How many positive, meaningful conversations did you have with peers or family today?"
+          schedule={taskSchedules.item5_socialInteractions}
+          onScheduleChange={(val) => handleScheduleChange('item5_socialInteractions', val)}
         >
           <div className="flex items-center justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
             <span className="text-xs font-semibold text-slate-600">
@@ -420,6 +618,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item6}
           maxPoints={10}
           description="Summarize at least one key concept or lesson learned today."
+          schedule={taskSchedules.item6_dailyLearning}
+          onScheduleChange={(val) => handleScheduleChange('item6_dailyLearning', val)}
         >
           <textarea
             rows={3}
@@ -443,6 +643,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item7}
           maxPoints={10}
           description="Walk, gym, sports, or home workout (&ge;15 mins = 10 pts, &lt;15 mins = 5 pts)."
+          schedule={taskSchedules.item7_physicalActivity}
+          onScheduleChange={(val) => handleScheduleChange('item7_physicalActivity', val)}
         >
           <div className="space-y-3">
             <div className="flex gap-3">
@@ -501,6 +703,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item8}
           maxPoints={10}
           description="Dedicated time learning coding, design, language, or personal projects."
+          schedule={taskSchedules.item8_skillDevelopment}
+          onScheduleChange={(val) => handleScheduleChange('item8_skillDevelopment', val)}
         >
           <div className="space-y-3">
             <div className="flex items-center gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -570,6 +774,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item9}
           maxPoints={10}
           description="Did you review today&apos;s lecture notes, assignments, or textbook materials?"
+          schedule={taskSchedules.item9_classWorkRecap}
+          onScheduleChange={(val) => handleScheduleChange('item9_classWorkRecap', val)}
         >
           <div className="flex gap-3">
             <button
@@ -605,6 +811,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item10}
           maxPoints={6}
           description="How well did you regulate mindless scrolling on Instagram, TikTok, YouTube, etc.?"
+          schedule={taskSchedules.item10_socialMediaControl}
+          onScheduleChange={(val) => handleScheduleChange('item10_socialMediaControl', val)}
         >
           <div className="grid grid-cols-3 gap-2.5">
             {[
@@ -637,6 +845,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item11}
           maxPoints={8}
           description="Write down what went well today, what caused friction, and what you will improve tomorrow."
+          schedule={taskSchedules.item11_selfReflection}
+          onScheduleChange={(val) => handleScheduleChange('item11_selfReflection', val)}
         >
           <textarea
             rows={3}
@@ -660,6 +870,8 @@ export default function ChecklistPage() {
           points={liveScore.scores.item12}
           maxPoints={6}
           description="Did you wind down and get in bed before your target sleep time?"
+          schedule={taskSchedules.item12_sleepingOnTime}
+          onScheduleChange={(val) => handleScheduleChange('item12_sleepingOnTime', val)}
         >
           <div className="flex gap-3">
             <button

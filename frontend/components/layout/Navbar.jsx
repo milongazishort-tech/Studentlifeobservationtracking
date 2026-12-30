@@ -100,7 +100,7 @@ export default function Navbar() {
                   {user?.name || 'Student'}
                 </span>
                 <span className="text-[10px] text-slate-500 truncate max-w-[120px]">
-                  {user?.university || 'University'}
+                  {user?.designation || user?.university || 'University'}
                 </span>
               </div>
             </div>

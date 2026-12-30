@@ -144,6 +144,8 @@ const login = async (email, password) => {
         email: user.email,
         university: user.university,
         department: user.department,
+        designation: user.designation || '',
+        taskSchedules: user.taskSchedules || {},
         profilePicture: user.profilePicture || null,
         targetWakeUpTime: user.targetWakeUpTime,
         targetSleepTime: user.targetSleepTime,

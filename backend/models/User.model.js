@@ -34,6 +34,16 @@ const userSchema = new Schema(
       trim: true,
       maxlength: [100, 'Department cannot exceed 100 characters.']
     },
+    designation: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Designation cannot exceed 100 characters.'],
+      default: ''
+    },
+    taskSchedules: {
+      type: Schema.Types.Mixed,
+      default: {}
+    },
     profilePicture: {
       type: String,
       default: null

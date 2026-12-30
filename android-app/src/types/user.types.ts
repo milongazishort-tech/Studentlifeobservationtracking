@@ -8,6 +8,7 @@ export interface User {
   email: string;
   university: string;
   department: string;
+  designation?: string;
   profilePicture?: string | null;
   targetWakeUpTime: string;       // "HH:mm" (e.g. "06:30")
   targetSleepTime: string;        // "HH:mm" (e.g. "23:00")
@@ -40,6 +41,7 @@ export interface UpdateProfilePayload {
   name?: string;
   university?: string;
   department?: string;
+  designation?: string;
   profilePicture?: string | null;
   targetWakeUpTime?: string;
   targetSleepTime?: string;

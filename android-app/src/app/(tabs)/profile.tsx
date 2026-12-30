@@ -28,6 +28,8 @@ import {
   GraduationCap,
   Mail,
   Shield,
+  Briefcase,
+  Pencil,
 } from 'lucide-react-native';
 
 import { useAuth } from '@/context/AuthContext';
@@ -47,6 +49,13 @@ export default function ProfileScreen() {
   const { activeCycle } = useCycle();
 
   // Targets state
+  const [name, setName] = useState(user?.name || '');
+  const [designation, setDesignation] = useState(user?.designation || '');
+  const [university, setUniversity] = useState(user?.university || '');
+  const [department, setDepartment] = useState(user?.department || '');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+
   const [wakeUpTime, setWakeUpTime] = useState(user?.targetWakeUpTime || '06:30');
   const [sleepTime, setSleepTime] = useState(user?.targetSleepTime || '23:00');
   const [reminderTime, setReminderTime] = useState(user?.reminderTime || '21:00');
@@ -55,6 +64,28 @@ export default function ProfileScreen() {
   const [savingTargets, setSavingTargets] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [error, setError] = useState<ApiStandardError | null>(null);
+
+  const handleSaveProfileInfo = async () => {
+    try {
+      setSavingProfile(true);
+      setError(null);
+      await UserService.updateProfile({
+        name: name.trim(),
+        designation: designation.trim(),
+        university: university.trim(),
+        department: department.trim(),
+      });
+      await reloadProfile();
+      await HapticsUtil.success();
+      setEditingProfile(false);
+      Alert.alert('Profile Updated ✨', 'Your profile details and designation have been saved.');
+    } catch (err: any) {
+      await HapticsUtil.error();
+      setError(err as ApiStandardError);
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const handleSaveTargets = async () => {
     // Validate time format
@@ -165,6 +196,13 @@ export default function ProfileScreen() {
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           {/* Profile Header Card */}
           <View style={styles.headerCard}>
+            <TouchableOpacity
+              style={styles.editBadgeBtn}
+              onPress={() => setEditingProfile((prev) => !prev)}>
+              <Pencil size={14} color="#2563EB" />
+              <Text style={styles.editBadgeText}>{editingProfile ? 'Close' : 'Edit'}</Text>
+            </TouchableOpacity>
+
             <View style={styles.avatar}>
               {user?.profilePicture ? (
                 <Image source={{ uri: user.profilePicture }} style={styles.avatarImage} />
@@ -174,6 +212,12 @@ export default function ProfileScreen() {
             </View>
 
             <Text style={styles.userName}>{user?.name || 'Student'}</Text>
+            {user?.designation ? (
+              <View style={styles.designationRow}>
+                <Briefcase size={13} color="#2563EB" />
+                <Text style={styles.designationText}>{user.designation}</Text>
+              </View>
+            ) : null}
             <Text style={styles.userEmail}>{user?.email}</Text>
 
             <View style={styles.infoPills}>
@@ -187,6 +231,57 @@ export default function ProfileScreen() {
               </View>
             </View>
           </View>
+
+          {editingProfile && (
+            <View style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Briefcase size={18} color="#2563EB" />
+                <Text style={styles.cardTitle}>Edit Profile & Designation</Text>
+              </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Full Name</Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Your name"
+                />
+              </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Designation (e.g. Software Engineer)</Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={designation}
+                  onChangeText={setDesignation}
+                  placeholder="Software Engineer"
+                />
+              </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>University</Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={university}
+                  onChangeText={setUniversity}
+                  placeholder="University"
+                />
+              </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Department</Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={department}
+                  onChangeText={setDepartment}
+                  placeholder="Department"
+                />
+              </View>
+              <Button
+                title="Save Profile Info"
+                onPress={handleSaveProfileInfo}
+                loading={savingProfile}
+                style={styles.saveBtn}
+              />
+            </View>
+          )}
 
           <ErrorBanner message={error?.message ?? null} code={error?.code} />
 
@@ -380,6 +475,40 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     color: '#0F172A',
+  },
+  editBadgeBtn: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  editBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2563EB',
+  },
+  designationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 4,
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  designationText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2563EB',
   },
   userEmail: {
     fontSize: 13,

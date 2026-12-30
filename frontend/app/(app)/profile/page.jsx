@@ -17,6 +17,8 @@ import {
   CheckCircle2,
   Camera,
   Trash2,
+  Briefcase,
+  Pencil,
 } from 'lucide-react';
 import api from '@/lib/axios';
 
@@ -48,6 +50,7 @@ export default function ProfilePage() {
 
   const [formData, setFormData] = useState({
     name: '',
+    designation: '',
     university: '',
     department: '',
     targetWakeUpTime: '07:00',
@@ -61,11 +64,14 @@ export default function ProfilePage() {
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
+  const editFormRef = useRef(null);
+  const designationInputRef = useRef(null);
 
   useEffect(() => {
     if (user) {
       setFormData({
         name: user.name || '',
+        designation: user.designation || '',
         university: user.university || '',
         department: user.department || '',
         targetWakeUpTime: user.targetWakeUpTime || '07:00',
@@ -92,6 +98,7 @@ export default function ProfilePage() {
 
     const result = await updateProfile({
       name: formData.name.trim(),
+      designation: formData.designation.trim(),
       university: formData.university.trim(),
       department: formData.department.trim(),
       targetWakeUpTime: formData.targetWakeUpTime,
@@ -177,72 +184,107 @@ export default function ProfilePage() {
       {error && <Alert type="error" title="Error" message={error} />}
       {success && <Alert type="success" title="Success" message={success} />}
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-center gap-6">
-        <div className="relative">
-          {user?.profilePicture ? (
-            <img
-              src={user.profilePicture}
-              alt={user?.name || 'Profile picture'}
-              className="w-24 h-24 rounded-2xl object-cover border-2 border-indigo-100 shadow-sm"
-            />
-          ) : (
-            <div className="w-24 h-24 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-3xl flex items-center justify-center uppercase border-2 border-indigo-50">
-              {user?.name ? user.name.charAt(0) : 'S'}
-            </div>
-          )}
-        </div>
-
-        <div className="flex-1 text-center sm:text-left space-y-2">
-          <h3 className="text-base font-bold text-slate-900">Profile Picture</h3>
-          <p className="text-xs text-slate-500">
-            Upload a JPG, PNG, or WebP photo. It is automatically resized and saved to your profile.
-          </p>
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoChange}
-              className="hidden"
-            />
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex items-center gap-5">
+        <div className="relative shrink-0">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoChange}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={isUploadingPhoto}
+            onClick={() => fileInputRef.current?.click()}
+            title="Click to change profile picture"
+            className="group relative block rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+          >
+            {user?.profilePicture ? (
+              <img
+                src={user.profilePicture}
+                alt={user?.name || 'Profile picture'}
+                className="w-20 h-20 rounded-2xl object-cover border-2 border-indigo-100 shadow-sm group-hover:brightness-90 transition"
+              />
+            ) : (
+              <div className="w-20 h-20 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-2xl flex items-center justify-center uppercase border-2 border-indigo-50 group-hover:bg-indigo-200 transition">
+                {user?.name ? user.name.charAt(0) : 'S'}
+              </div>
+            )}
+            <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-md border-2 border-white group-hover:bg-indigo-700">
+              <Camera className="w-3.5 h-3.5" />
+            </span>
+          </button>
+          {user?.profilePicture && (
             <button
               type="button"
               disabled={isUploadingPhoto}
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+              onClick={handleRemovePhoto}
+              className="mt-2 w-full text-[11px] font-semibold text-slate-400 hover:text-rose-600 flex items-center justify-center gap-1 transition-colors"
             >
-              <Camera className="w-4 h-4" />
-              {isUploadingPhoto ? 'Uploading...' : user?.profilePicture ? 'Change Photo' : 'Upload Photo'}
+              <Trash2 className="w-3 h-3" />
+              Remove
             </button>
-            {user?.profilePicture && (
-              <button
-                type="button"
-                disabled={isUploadingPhoto}
-                onClick={handleRemovePhoto}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 disabled:opacity-50 transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Remove
-              </button>
-            )}
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-lg font-extrabold text-slate-900 truncate">
+                {user?.name || 'Student'}
+              </h3>
+              <p className="text-xs font-semibold text-indigo-600 flex items-center gap-1.5 mt-0.5 truncate">
+                <Briefcase className="w-3.5 h-3.5 shrink-0" />
+                {user?.designation ? user.designation : 'Add designation (e.g. Software Engineer)'}
+              </p>
+              <p className="text-xs text-slate-500 mt-1 truncate">
+                {user?.university || 'University'} &middot; {user?.department || 'Department'}
+              </p>
+              {isUploadingPhoto && (
+                <p className="text-[11px] font-semibold text-indigo-600 mt-1">Updating photo...</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                editFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setTimeout(() => designationInputRef.current?.focus(), 350);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors shrink-0"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit
+            </button>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6 shadow-sm">
+      <form ref={editFormRef} onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6 shadow-sm">
         <div className="space-y-4">
           <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <User className="w-5 h-5 text-indigo-600" />
             Basic Information
           </h3>
 
-          <Input
-            label="Full Name"
-            name="name"
-            required
-            value={formData.name}
-            onChange={handleChange}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Full Name"
+              name="name"
+              required
+              value={formData.name}
+              onChange={handleChange}
+            />
+            <Input
+              ref={designationInputRef}
+              label="Designation"
+              name="designation"
+              icon={Briefcase}
+              placeholder="e.g. Software Engineer"
+              value={formData.designation}
+              onChange={handleChange}
+            />
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input

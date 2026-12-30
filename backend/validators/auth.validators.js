@@ -99,6 +99,14 @@ const updateProfileValidation = [
     .trim()
     .isLength({ max: 100 }).withMessage('Department name cannot exceed 100 characters.')
     .escape(),
+  body('designation')
+    .optional()
+    .trim()
+    .isLength({ max: 100 }).withMessage('Designation cannot exceed 100 characters.')
+    .escape(),
+  body('taskSchedules')
+    .optional()
+    .isObject().withMessage('taskSchedules must be an object.'),
   body('targetWakeUpTime')
     .optional()
     .matches(TIME_REGEX).withMessage('Target wake-up time must follow HH:mm format (00:00 - 23:59).'),

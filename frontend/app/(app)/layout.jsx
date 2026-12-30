@@ -3,6 +3,7 @@
 import React, { Suspense } from 'react';
 import AuthGuard from '@/components/layout/AuthGuard';
 import Navbar from '@/components/layout/Navbar';
+import TaskReminderMonitor from '@/components/notifications/TaskReminderMonitor';
 
 export default function AppLayout({ children }) {
   return (
@@ -17,6 +18,7 @@ export default function AppLayout({ children }) {
               {children}
             </Suspense>
           </main>
+          <TaskReminderMonitor />
         </div>
       </AuthGuard>
     </Suspense>
