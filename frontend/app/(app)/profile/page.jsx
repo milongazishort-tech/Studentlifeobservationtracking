@@ -215,12 +215,21 @@ export default function ProfilePage() {
               <Camera className="w-3.5 h-3.5" />
             </span>
           </button>
+          <button
+            type="button"
+            disabled={isUploadingPhoto}
+            onClick={() => fileInputRef.current?.click()}
+            className="mt-2 w-full text-[11px] font-bold text-indigo-600 hover:text-indigo-700 flex items-center justify-center gap-1 transition-colors"
+          >
+            <Camera className="w-3 h-3" />
+            {user?.profilePicture ? 'Change Photo' : 'Add Photo'}
+          </button>
           {user?.profilePicture && (
             <button
               type="button"
               disabled={isUploadingPhoto}
               onClick={handleRemovePhoto}
-              className="mt-2 w-full text-[11px] font-semibold text-slate-400 hover:text-rose-600 flex items-center justify-center gap-1 transition-colors"
+              className="mt-1 w-full text-[11px] font-semibold text-slate-400 hover:text-rose-600 flex items-center justify-center gap-1 transition-colors"
             >
               <Trash2 className="w-3 h-3" />
               Remove
